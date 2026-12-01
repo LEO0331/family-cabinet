@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+import AmbientSound from '../components/AmbientSound.astro';
 import { sitePath } from '../lib/urls';
 import { languagePaths, localePath, ui, type Locale } from '../i18n';
 
@@ -43,6 +45,7 @@ const nav = [
     <meta property="og:url" content={canonical} />
     {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
     <title>{pageTitle}</title>
+    <ClientRouter />
   </head>
   <body>
     <a class="skip-link" href="#main">{t.skip}</a>
@@ -53,6 +56,7 @@ const nav = [
           {nav.map((item) => <a href={localePath(locale, item.path)} aria-current={Astro.url.pathname === localePath(locale, item.path) ? 'page' : undefined}>{item.label}</a>)}
           <a class="language-switch" href={alternate} hreflang={locale === 'en' ? 'zh-TW' : 'en'} lang={locale === 'en' ? 'zh-TW' : 'en'} aria-label={`${t.language}: ${locale === 'en' ? t.chinese : t.english}`}>{locale === 'en' ? t.chinese : t.english}</a>
         </nav>
+        <AmbientSound locale={locale} />
         <details class="mobile-nav">
           <summary aria-label={t.openMenu}><span>{t.menu}</span><span class="menu-lines" aria-hidden="true"></span></summary>
           <nav aria-label="Mobile navigation">{nav.map((item) => <a href={localePath(locale, item.path)}>{item.label}</a>)}<a class="language-switch" href={alternate} hreflang={locale === 'en' ? 'zh-TW' : 'en'} lang={locale === 'en' ? 'zh-TW' : 'en'}>{locale === 'en' ? t.chinese : t.english}</a></nav>

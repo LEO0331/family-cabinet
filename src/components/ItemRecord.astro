@@ -55,5 +55,14 @@ const imageUrl = data.images[0].src.src;
   <p class="print-source wrap">{t.printSource} · {new URL(Astro.url.pathname, Astro.site).href}</p>
 </BaseLayout>
 <script>
-  document.querySelector<HTMLButtonElement>('[data-print-record]')?.addEventListener('click', () => window.print());
+  let controller: AbortController | undefined;
+
+  function initializeRecord() {
+    controller?.abort();
+    controller = new AbortController();
+    document.querySelector<HTMLButtonElement>('[data-print-record]')?.addEventListener('click', () => window.print(), { signal: controller.signal });
+  }
+
+  document.addEventListener('astro:page-load', initializeRecord);
+  document.addEventListener('astro:before-swap', () => controller?.abort());
 </script>

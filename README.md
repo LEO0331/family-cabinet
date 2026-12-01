@@ -20,6 +20,8 @@ Home, archive, and object-record screenshots will be added after the demo illust
 
 The site is available in English and Traditional Chinese. Switch languages from the navigation on any page; the switch opens the same record or section in the other language and keeps archive filters when possible.
 
+The header's **Sound / 聲音** control offers optional brown noise generated directly in your browser, with no music recordings or external audio service. Press Play to begin; sound continues across internal pages and language switches. Volume is remembered on your device when browser storage is available. New visits and full reloads start silent. Mobile browsers may suspend audio in the background.
+
 ## Why keep a record?
 
 An object can matter long after its practical use changes. Family Cabinet records what it is, where it came from, who made or collected it, and why it remains part of the story. Some objects are in use, some are archived, and some have been gifted away. None are presented for sale.

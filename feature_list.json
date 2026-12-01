@@ -13,6 +13,14 @@
       "evidence": "2026-11-19: proposal on security/family-cabinet-hardening-20261119. Implemented public image/reference/metadata audit, generated-page CSP and URL checks, focused security regression tests, full dependency advisory and Git-history secret scans, and reduced CI permissions. PR CI results pending; public repository privacy and shared GitHub Pages origin remain policy/architectural considerations."
     },
     {
+      "id": "ambient-audio-001",
+      "name": "Optional continuous brown noise",
+      "description": "Browser-generated brown noise with bilingual header controls, opt-in playback, remembered volume, gentle fades, and continuous internal navigation; adapt existing client scripts to Astro navigation lifecycle.",
+      "dependencies": ["archive-depth-001", "astro-upgrade-ci-001"],
+      "status": "complete",
+      "evidence": "2026-12-01: implemented original browser-generated brown noise, bilingual header controls, fades, remembered volume, silent reloads, and one audio engine across Astro client navigation. Integrated latest remote master bc578de0 without changing CSP or public guards. Final init.ps1 on Node 24.14.0/Astro 7.4.7: npm ci 0 advisories, 32 files with 0 diagnostics, 27 tests passed, 52 pages built, verify:build passed. Browser verified playback state across archive/record/language navigation, pause/resume, reload silence and volume memory, filter/history restoration, keyboard dismissal and mobile/tablet layouts; repeated smoke under CSP had no console errors. Physical listening quality, Firefox/Safari and mobile OS suspension not directly tested. Commit/push requested; production deployment tracked separately."
+    },
+    {
       "id": "astro-upgrade-ci-001",
       "name": "Support merged Dependabot Astro upgrade",
       "description": "Retain Dependabot's Astro 7.3.5 and transitive security updates; align CI/local Node requirements and migrate content configuration to the supported loader API.",

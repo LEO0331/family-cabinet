@@ -1,3 +1,10 @@
+# Latest delivery — 2026-12-01
+
+Ambient brown noise feature is complete locally; commit/push authorized. Master includes upstream `bc578de0` plus the audio feature. See the current entry in progress.md and ambient-audio-001 in feature_list.json for files and verification evidence. Final init.ps1 passed with 0 dependency advisories, 0 diagnostics, 27 tests, 52 pages and generated-site audit. Browser smoke passed with retained CSP.
+
+Audio remains opt-in, one engine survives internal navigation, translated controls rebind, and reloads start silent while remembering volume. Runtime testing in Firefox/Safari, physical mobile background behavior and listening-quality assessment remain unverified. Remote deployment must be checked separately. The older security handoff below is historical and its unresolved credential debt remains unchanged.
+
+---
 # Session Handoff — Family Cabinet Security Hardening (2026-11-19)
 
 Security changes are staged only on `security/family-cabinet-hardening-20261119`. The original site's public bilingual UI and `master` branch have not been changed in this task.

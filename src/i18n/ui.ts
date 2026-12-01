@@ -1,5 +1,6 @@
 export const ui = {
   en: {
+    sound: { title: 'Sound', name: 'Brown noise', play: 'Play', pause: 'Pause', volume: 'Volume', off: 'Off', playing: 'Playing', unavailable: 'Sound is unavailable in this browser.', retry: 'Sound stopped. Press Play to try again.' },
     skip: 'Skip to content', menu: 'Menu', openMenu: 'Open menu', homeLabel: 'Family Cabinet home',
     nav: { made: 'Made', collected: 'Collected', archive: 'Archive', about: 'About' },
     language: 'Language', english: 'English', chinese: '繁體中文',
@@ -24,6 +25,7 @@ export const ui = {
     item: { home: 'Home', made: 'Made', collected: 'Collected', memory: 'Memory', handmade: 'Handmade object', collectedObject: 'Collected object', memoryRecord: 'Archive memory', collection: 'Collection', madeCollection: 'Made by us', collectedCollection: 'Collected over time', year: 'Year', status: 'Status', added: 'Added to archive', atHomeQuantity: 'currently at home', photos: 'Record images', record: 'The archive record', aboutPiece: 'About this piece', whyKeep: 'Why we keep it', memoryStory: 'The story', madeFrom: 'Made from', materials: 'Materials', maker: 'Maker', creator: 'Creator', edition: 'Edition', inCabinet: 'In the cabinet', piece: 'piece documented', pieces: 'pieces documented', tags: 'Tags', relatedEyebrow: 'Keep exploring', relatedTitle: 'Related records', relatedDescription: 'Other records connected to this one.', relatedLink: 'Browse the archive', print: 'Print record', printSource: 'Family Cabinet record', view: 'View' },
   },
   zh: {
+    sound: { title: '聲音', name: '棕噪音', play: '播放', pause: '暫停', volume: '音量', off: '已關閉', playing: '播放中', unavailable: '此瀏覽器無法播放聲音。', retry: '聲音已停止，請按播放重試。' },
     skip: '跳至主要內容', menu: '選單', openMenu: '開啟選單', homeLabel: 'Family Cabinet 首頁',
     nav: { made: '親手製作', collected: '一路收藏', archive: '檔案總覽', about: '關於' },
     language: '語言', english: 'English', chinese: '繁體中文',

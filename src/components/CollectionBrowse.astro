@@ -26,28 +26,39 @@ const humanize = (value: string) => value.replaceAll('-', ' ').replace(/^./, (le
   <p class="empty-state collection-empty" hidden>{t.empty}</p>
 </section>
 <script>
-  const form = document.querySelector<HTMLFormElement>('.collection-controls');
-  const items = [...document.querySelectorAll<HTMLElement>('.collection-entry')];
-  const count = document.querySelector<HTMLElement>('.collection-count');
-  const empty = document.querySelector<HTMLElement>('.collection-empty');
-  const clear = document.querySelector<HTMLButtonElement>('.collection-clear');
-  if (form && count && empty && clear) {
-    const update = () => {
-      const filters = Object.fromEntries(new FormData(form).entries());
-      let total = 0;
-      for (const item of items) {
-        const shown = (!filters.category || item.dataset.category === filters.category)
-          && (!filters.status || item.dataset.status === filters.status)
-          && (!filters.year || item.dataset.year === filters.year)
-          && (!filters.material || (item.dataset.materials ?? '').split('|').includes(String(filters.material)));
-        item.hidden = !shown;
-        if (shown) total++;
-      }
-      count.textContent = `${total} ${total === 1 ? count.dataset.objectLabel : count.dataset.objectsLabel}`;
-      empty.hidden = total > 0;
-    };
-    form.addEventListener('change', update);
-    form.addEventListener('submit', (event) => event.preventDefault());
-    clear.addEventListener('click', () => { form.reset(); update(); });
+  let controller: AbortController | undefined;
+
+  function initializeCollection() {
+    controller?.abort();
+    controller = new AbortController();
+    const { signal } = controller;
+    const form = document.querySelector<HTMLFormElement>('.collection-controls');
+    const items = [...document.querySelectorAll<HTMLElement>('.collection-entry')];
+    const count = document.querySelector<HTMLElement>('.collection-count');
+    const empty = document.querySelector<HTMLElement>('.collection-empty');
+    const clear = document.querySelector<HTMLButtonElement>('.collection-clear');
+    if (form && count && empty && clear) {
+      const update = () => {
+        const filters = Object.fromEntries(new FormData(form).entries());
+        let total = 0;
+        for (const item of items) {
+          const shown = (!filters.category || item.dataset.category === filters.category)
+            && (!filters.status || item.dataset.status === filters.status)
+            && (!filters.year || item.dataset.year === filters.year)
+            && (!filters.material || (item.dataset.materials ?? '').split('|').includes(String(filters.material)));
+          item.hidden = !shown;
+          if (shown) total++;
+        }
+        count.textContent = `${total} ${total === 1 ? count.dataset.objectLabel : count.dataset.objectsLabel}`;
+        empty.hidden = total > 0;
+      };
+      form.addEventListener('change', update, { signal });
+      form.addEventListener('submit', (event) => event.preventDefault(), { signal });
+      clear.addEventListener('click', () => { form.reset(); update(); }, { signal });
+      update();
+    }
   }
+
+  document.addEventListener('astro:page-load', initializeCollection);
+  document.addEventListener('astro:before-swap', () => controller?.abort());
 </script>

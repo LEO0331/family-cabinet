@@ -1,0 +1,175 @@
+---
+import { ui, type Locale } from '../i18n';
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const t = ui[locale].sound;
+---
+<details class="ambient-sound" data-ambient-sound data-copy={JSON.stringify(t)}>
+  <summary>{t.title}<span class="sound-indicator" aria-hidden="true"></span></summary>
+  <div class="sound-panel">
+    <p class="sound-name">{t.name}</p>
+    <button type="button" data-sound-toggle aria-pressed="false" disabled>{t.play}</button>
+    <label for="sound-volume">{t.volume}</label>
+    <input id="sound-volume" data-sound-volume type="range" min="0" max="100" step="1" value="20" disabled />
+    <p class="sound-status" role="status" data-sound-status>{t.off}</p>
+  </div>
+</details>
+<script>
+  import { brownNoise } from '../lib/brown-noise.mjs';
+  import { ui } from '../i18n/ui';
+
+  // This module runs once with ClientRouter. The engine outlives replaced page DOM.
+  let context: AudioContext | undefined;
+  let gain: GainNode | undefined;
+  let source: AudioBufferSourceNode | undefined;
+  let volume = 20;
+  let playing = false;
+  let busy = false;
+  let error: 'unavailable' | 'retry' | undefined;
+  let controls: AbortController | undefined;
+  const storageKey = 'family-cabinet:sound-volume';
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved !== null && saved.trim() !== '' && Number.isFinite(Number(saved))) {
+      volume = Math.min(100, Math.max(0, Number(saved)));
+    }
+  } catch { /* Volume memory is optional when storage is unavailable. */ }
+
+  function render() {
+    const root = document.querySelector<HTMLElement>('[data-ambient-sound]');
+    if (!root) return;
+    const copy = JSON.parse(root.dataset.copy!) as typeof ui.en.sound;
+    const button = root.querySelector<HTMLButtonElement>('[data-sound-toggle]')!;
+    const slider = root.querySelector<HTMLInputElement>('[data-sound-volume]')!;
+    const status = root.querySelector<HTMLElement>('[data-sound-status]')!;
+    button.textContent = playing ? copy.pause : copy.play;
+    button.setAttribute('aria-pressed', String(playing));
+    button.disabled = busy || error === 'unavailable';
+    slider.disabled = error === 'unavailable';
+    slider.value = String(volume);
+    slider.setAttribute('aria-valuetext', `${volume}%`);
+    status.textContent = error ? copy[error] : playing ? copy.playing : copy.off;
+    root.dataset.playing = String(playing);
+  }
+
+  function targetVolume() { return (volume / 100) ** 2 * 0.35; }
+
+  function fade(target: number) {
+    if (!context || !gain) return;
+    const now = context.currentTime;
+    const parameter = gain.gain;
+    if (typeof parameter.cancelAndHoldAtTime === 'function') parameter.cancelAndHoldAtTime(now);
+    else {
+      const current = parameter.value;
+      parameter.cancelScheduledValues(now);
+      parameter.setValueAtTime(current, now);
+    }
+    gain.gain.linearRampToValueAtTime(target, now + 0.15);
+  }
+
+  function createEngine() {
+    context = new AudioContext();
+    gain = context.createGain();
+    gain.gain.value = 0;
+    gain.connect(context.destination);
+    const samples = brownNoise(context.sampleRate);
+    const buffer = context.createBuffer(1, samples.length, context.sampleRate);
+    buffer.copyToChannel(samples, 0);
+    source = context.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(gain);
+    source.start();
+    context.addEventListener('statechange', () => {
+      if (busy) return;
+      if (context?.state !== 'running' && playing) {
+        playing = false;
+        error = 'retry';
+        if (gain) gain.gain.value = 0;
+        render();
+      }
+    });
+  }
+
+  async function toggle() {
+    if (busy) return;
+    busy = true;
+    error = undefined;
+    try {
+      if (!context) createEngine();
+      if (playing) {
+        fade(0);
+        render();
+        await new Promise((resolve) => setTimeout(resolve, 180));
+        await context!.suspend();
+        playing = false;
+      } else {
+        // resume is invoked directly from the click, preserving user activation.
+        const resumed = context!.resume();
+        render();
+        await resumed;
+        playing = context!.state === 'running';
+        if (playing) fade(targetVolume());
+        else error = 'retry';
+      }
+    } catch {
+      playing = false;
+      error = 'retry';
+      if (gain) gain.gain.value = 0;
+      // Permit a clean retry if initialization failed partway through.
+      source?.disconnect();
+      void context?.close().catch(() => {});
+      source = undefined;
+      gain = undefined;
+      context = undefined;
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+
+  function bindControls() {
+    controls?.abort();
+    controls = new AbortController();
+    const { signal } = controls;
+    const root = document.querySelector<HTMLElement>('[data-ambient-sound]');
+    if (!root) return;
+    if (!('AudioContext' in window)) error = 'unavailable';
+    root.querySelector('[data-sound-toggle]')?.addEventListener('click', toggle, { signal });
+    root.querySelector<HTMLInputElement>('[data-sound-volume]')?.addEventListener('input', (event) => {
+      volume = Number((event.target as HTMLInputElement).value);
+      try { localStorage.setItem(storageKey, String(volume)); } catch { /* Optional memory. */ }
+      if (playing) fade(targetVolume());
+      render();
+    }, { signal });
+    root.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        (root as HTMLDetailsElement).open = false;
+        root.querySelector('summary')?.focus();
+      }
+    }, { signal });
+    document.addEventListener('click', (event) => {
+      if (event.target instanceof Node && !root.contains(event.target)) (root as HTMLDetailsElement).open = false;
+    }, { signal });
+    render();
+  }
+  document.addEventListener('astro:before-swap', () => controls?.abort());
+  document.addEventListener('astro:page-load', bindControls);
+</script>
+<style>
+  .ambient-sound { position: relative; margin-left: 24px; }
+  summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; font-size: 12px; padding: 12px 0; white-space: nowrap; }
+  summary::-webkit-details-marker { display: none; }
+  .sound-indicator { width: 6px; height: 6px; border-radius: 50%; background: #a7aaa0; }
+  [data-playing="true"] .sound-indicator { background: #44604e; }
+  .sound-panel { position: absolute; right: 0; top: 100%; width: 228px; padding: 20px; background: #faf8f3; border: 1px solid #c9c8bd; box-shadow: 0 8px 20px #26352d12; }
+  .sound-name { font-family: Georgia, serif; font-size: 20px; margin-bottom: 14px; }
+  button { border: 1px solid #566157; background: transparent; min-height: 44px; width: 100%; margin-bottom: 18px; }
+  button:hover { background: #eee9de; }
+  button:disabled { opacity: .6; cursor: default; }
+  label { display: block; font-size: 12px; margin-bottom: 6px; }
+  input { display: block; width: 100%; min-height: 32px; margin: 0; accent-color: #44604e; }
+  .sound-status { font-size: 12px; color: #566157; margin: 10px 0 0; }
+  @media (max-width: 1000px) and (min-width: 651px) { .ambient-sound { margin-left: 16px; } }
+  @media (max-width: 650px) { .ambient-sound { margin-left: auto; margin-right: 20px; } .sound-panel { right: -38px; } }
+</style>

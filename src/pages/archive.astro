@@ -42,66 +42,78 @@ const statusLabel = (value: (typeof objects)[number]['data']['status']) => local
   import { filterObjects } from '../lib/archive.mjs';
   import { parseArchiveParams, serializeArchiveParams } from '../lib/archive-url.mjs';
 
-  const form = document.querySelector<HTMLFormElement>('#archive-filters');
-  const grid = document.querySelector<HTMLElement>('#archive-grid');
-  const count = document.querySelector<HTMLElement>('#result-count');
-  const empty = document.querySelector<HTMLElement>('#empty-state');
-  const clear = document.querySelector<HTMLButtonElement>('#clear-filters');
+  let controller: AbortController | undefined;
 
-  if (form && grid && count && empty && clear) {
-    const keys = ['query', 'type', 'category', 'status', 'tag', 'sort'] as const;
-    const choices = Object.fromEntries(keys.filter((key) => key !== 'query').map((key) => {
-      const select = form.elements.namedItem(key);
-      return [key, select instanceof HTMLSelectElement ? [...select.options].map((option) => option.value).filter(Boolean) : []];
-    }));
-    const languageLinks = [...document.querySelectorAll<HTMLAnchorElement>('.language-switch')];
-    const entries = [...grid.querySelectorAll<HTMLElement>('.archive-entry')].map((element) => ({
-      element,
-      data: {
-        title: element.dataset.title ?? '', summary: element.dataset.summary ?? '', story: element.dataset.story ?? '', searchTerms: element.dataset.searchTerms ?? '',
-        type: element.dataset.type ?? '', category: element.dataset.category ?? '', status: element.dataset.status ?? '',
-        year: Number(element.dataset.year), dateAdded: element.dataset.dateAdded ?? '',
-        maker: element.dataset.maker ?? '', creator: element.dataset.creator ?? '',
-        tags: (element.dataset.tags ?? '').split('|').filter(Boolean),
-        materials: (element.dataset.materials ?? '').split('|').filter(Boolean),
-      },
-    }));
-    const update = (writeUrl = true) => {
-      const state = parseArchiveParams(serializeArchiveParams(Object.fromEntries(new FormData(form).entries())), choices);
-      const matching = filterObjects(entries, state) as typeof entries;
-      const ids = new Set(matching.map((entry) => entry.element));
-      for (const entry of entries) entry.element.hidden = !ids.has(entry.element);
-      for (const entry of matching) grid.append(entry.element);
-      count.textContent = `${matching.length} ${matching.length === 1 ? count.dataset.objectLabel : count.dataset.objectsLabel}`;
-      empty.hidden = matching.length !== 0;
-      const params = serializeArchiveParams(state);
-      const search = params.toString();
-      for (const link of languageLinks) {
-        const url = new URL(link.href);
-        url.search = search;
-        link.href = url.href;
-      }
-      if (writeUrl && window.location.search.slice(1) !== search) {
-        history.replaceState(null, '', `${location.pathname}${search ? `?${search}` : ''}${location.hash}`);
-      }
-    };
-    const restore = () => {
-      const state = parseArchiveParams(window.location.search, choices);
-      for (const key of keys) {
-        const control = form.elements.namedItem(key);
-        if (control instanceof HTMLInputElement || control instanceof HTMLSelectElement) control.value = state[key];
-      }
-      update(false);
-      const search = serializeArchiveParams(state).toString();
-      if (window.location.search.slice(1) !== search) {
-        history.replaceState(null, '', `${location.pathname}${search ? `?${search}` : ''}${location.hash}`);
-      }
-    };
-    form.addEventListener('input', () => update());
-    form.addEventListener('change', () => update());
-    form.addEventListener('submit', (event) => event.preventDefault());
-    clear.addEventListener('click', () => { form.reset(); update(); form.querySelector<HTMLInputElement>('input')?.focus(); });
-    window.addEventListener('popstate', restore);
-    restore();
+  function initializeArchive() {
+    controller?.abort();
+    controller = new AbortController();
+    const { signal } = controller;
+    const form = document.querySelector<HTMLFormElement>('#archive-filters');
+    const grid = document.querySelector<HTMLElement>('#archive-grid');
+    const count = document.querySelector<HTMLElement>('#result-count');
+    const empty = document.querySelector<HTMLElement>('#empty-state');
+    const clear = document.querySelector<HTMLButtonElement>('#clear-filters');
+
+    if (form && grid && count && empty && clear) {
+      const keys = ['query', 'type', 'category', 'status', 'tag', 'sort'] as const;
+      const choices = Object.fromEntries(keys.filter((key) => key !== 'query').map((key) => {
+        const select = form.elements.namedItem(key);
+        return [key, select instanceof HTMLSelectElement ? [...select.options].map((option) => option.value).filter(Boolean) : []];
+      }));
+      const languageLinks = [...document.querySelectorAll<HTMLAnchorElement>('.language-switch')];
+      const entries = [...grid.querySelectorAll<HTMLElement>('.archive-entry')].map((element) => ({
+        element,
+        data: {
+          title: element.dataset.title ?? '', summary: element.dataset.summary ?? '', story: element.dataset.story ?? '', searchTerms: element.dataset.searchTerms ?? '',
+          type: element.dataset.type ?? '', category: element.dataset.category ?? '', status: element.dataset.status ?? '',
+          year: Number(element.dataset.year), dateAdded: element.dataset.dateAdded ?? '',
+          maker: element.dataset.maker ?? '', creator: element.dataset.creator ?? '',
+          tags: (element.dataset.tags ?? '').split('|').filter(Boolean),
+          materials: (element.dataset.materials ?? '').split('|').filter(Boolean),
+        },
+      }));
+      const update = (writeUrl = true) => {
+        const state = parseArchiveParams(serializeArchiveParams(Object.fromEntries(new FormData(form).entries())), choices);
+        const matching = filterObjects(entries, state) as typeof entries;
+        const ids = new Set(matching.map((entry) => entry.element));
+        for (const entry of entries) entry.element.hidden = !ids.has(entry.element);
+        for (const entry of matching) grid.append(entry.element);
+        count.textContent = `${matching.length} ${matching.length === 1 ? count.dataset.objectLabel : count.dataset.objectsLabel}`;
+        empty.hidden = matching.length !== 0;
+        const params = serializeArchiveParams(state);
+        const search = params.toString();
+        for (const link of languageLinks) {
+          const url = new URL(link.href);
+          url.search = search;
+          link.href = url.href;
+        }
+        if (writeUrl && window.location.search.slice(1) !== search) {
+          history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}${location.hash}`);
+        }
+      };
+      const pathname = window.location.pathname;
+      const restore = () => {
+        if (window.location.pathname !== pathname) return;
+        const state = parseArchiveParams(window.location.search, choices);
+        for (const key of keys) {
+          const control = form.elements.namedItem(key);
+          if (control instanceof HTMLInputElement || control instanceof HTMLSelectElement) control.value = state[key];
+        }
+        update(false);
+        const search = serializeArchiveParams(state).toString();
+        if (window.location.search.slice(1) !== search) {
+          history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}${location.hash}`);
+        }
+      };
+      form.addEventListener('input', () => update(), { signal });
+      form.addEventListener('change', () => update(), { signal });
+      form.addEventListener('submit', (event) => event.preventDefault(), { signal });
+      clear.addEventListener('click', () => { form.reset(); update(); form.querySelector<HTMLInputElement>('input')?.focus(); }, { signal });
+      window.addEventListener('popstate', restore, { signal });
+      restore();
+    }
   }
+
+  document.addEventListener('astro:page-load', initializeArchive);
+  document.addEventListener('astro:before-swap', () => controller?.abort());
 </script>
